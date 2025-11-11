@@ -1,0 +1,1346 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestão da Barbearia - JetFlow Tech</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- NOVO: Integração Stripe JS -->
+    <script src="https://js.stripe.com/v3/"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary-900': '#111827', 'primary-800': '#1f2937', 
+                        'primary-700': '#374151', 'primary-600': '#4b5563',
+                        'accent-400': '#3b82f6', 'success-500': '#10b981', 
+                        'danger-500': '#ef4444', 'info-500': '#f59e0b', 
+                        'text-light': '#f3f4f6', 'warning-700': '#d97706', 
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    transitionProperty: {
+                        'transform': 'transform',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+    </style>
+</head>
+<body class="bg-primary-800 font-sans min-h-screen flex flex-col text-text-light">
+
+    <div id="sidebar-overlay" class="fixed inset-0 bg-black bg-opacity-70 z-30 hidden transition-opacity duration-300 ease-in-out"></div>
+    <div id="sidebar-menu" class="fixed top-0 left-0 h-full w-64 sm:w-72 bg-primary-900 border-r border-gray-700 shadow-2xl z-40
+                                 transform -translate-x-full transition-transform duration-300 ease-in-out">
+        <div class="p-5 flex justify-between items-center border-b border-gray-700">
+            <h2 class="text-xl font-bold text-white">Menu</h2>
+            <button id="close-menu-btn" class="text-gray-400 hover:text-white">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+        </div>
+        <nav class="flex flex-col p-4 space-y-2">
+            <a href="#" onclick="setView('view-fila')" class="nav-link flex items-center space-x-3 px-4 py-3 rounded-lg bg-accent-400 text-white font-medium">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                <span>Fila e Cadeiras</span>
+            </a>
+            <a href="#" onclick="setView('view-agendamentos')" class="nav-link flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-300 hover:bg-primary-700 hover:text-white font-medium">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                <span>Agendamentos</span>
+            </a>
+            <a href="#" onclick="setView('view-dashboard')" class="nav-link flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-300 hover:bg-primary-700 hover:text-white font-medium">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"></line><line x1="18" y1="20" x2="18" y2="4"></line><line x1="6" y1="20" x2="6" y2="16"></line></svg>
+                <span>Dashboard</span>
+            </a>
+            <a href="#" onclick="setView('view-configuracoes')" class="nav-link flex items-center space-x-3 px-4 py-3 rounded-lg text-gray-300 hover:bg-primary-700 hover:text-white font-medium">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                <span>Configurações</span>
+            </a>
+        </nav>
+    </div>
+
+    <header class="bg-primary-900 text-white p-4 shadow-2xl sticky top-0 z-20 border-b border-gray-700">
+        <div class="container mx-auto flex justify-between items-center">
+            
+            <button id="open-menu-btn" class="p-2 -ml-2 rounded-full text-gray-300 hover:bg-primary-700 hover:text-white">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+            </button>
+            
+            <h1 id="header-title" class="text-xl sm:text-2xl font-extrabold tracking-wider absolute left-1/2 -translate-x-1/2">
+                ✂️ Fila e Cadeiras
+            </h1>
+            
+            <div class="flex items-center space-x-4">
+                <div id="active-viewers-display" class="flex items-center px-3 py-1 bg-primary-700 text-info-500 rounded-full text-sm font-semibold">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" class="mr-1"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5C21.27 7.61 17 4.5 12 4.5zm0 10c-2.48 0-4.5-2.02-4.5-4.5S9.52 5.5 12 5.5s4.5 2.02 4.5 4.5-2.02 4.5-4.5 4.5zm0-7C10.62 7.5 9.5 8.62 9.5 10s1.12 2.5 2.5 2.5 2.5-1.12 2.5-2.5S13.38 7.5 12 7.5z"/></svg>
+                    <span id="viewer-count-text">0</span>
+                </div>
+                <span id="user-id-display" class="text-xs font-mono bg-primary-700 px-3 py-1 rounded hidden sm:block">ID: ...</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto p-4 md:p-8 flex-grow">
+        
+        <div id="loading-spinner" class="flex justify-center items-center h-full p-20">
+            <div class="animate-spin rounded-full h-16 w-16 border-t-2 border-b-2 border-accent-400"></div>
+            <p class="ml-4 text-xl text-gray-400">Conectando ao Sistema em Tempo Real...</p>
+        </div>
+
+        <section id="view-fila" class="app-view space-y-8">
+            <div id="new-client-alert" class="hidden bg-warning-700 p-4 rounded-xl shadow-lg text-white font-bold text-center">
+                🔔 NOVO CLIENTE FOI ADICIONADO À FILA!
+            </div>
+            
+            <!-- Painel de Faturamento Self-Service -->
+            <div id="saas-billing-panel" class="bg-primary-700 p-6 rounded-xl shadow-xl border border-warning-700">
+                <h3 class="text-xl font-semibold mb-3 text-warning-700">💳 Faturamento JetFlow Tech</h3>
+                <div class="flex justify-between items-center mb-4">
+                    <p class="text-sm text-gray-400">Usos não pagos (Serviços):</p>
+                    <p id="saas-usage-count" class="text-xl font-extrabold text-info-500">0</p>
+                </div>
+                <div class="flex justify-between items-center mb-4 border-t border-gray-600 pt-3">
+                    <p class="text-lg font-bold text-gray-300">Total a Pagar:</p>
+                    <p id="saas-amount-due" class="text-2xl font-extrabold text-danger-500">R$ 0,00</p>
+                </div>
+                <button id="pay-saas-button" onclick="startStripeCheckout()"
+                        class="w-full px-6 py-3 bg-danger-500 text-white font-bold rounded-lg hover:bg-red-600 transition duration-150 shadow-md disabled:opacity-50" disabled>
+                    Pagar Saldo via Stripe
+                </button>
+                <p id="saas-message" class="text-xs text-center text-gray-400 mt-2">Nenhum uso pendente. Sistema em dia!</p>
+            </div>
+            <!-- FIM Painel de Faturamento -->
+
+            <div class="bg-primary-700 p-6 rounded-xl shadow-xl border border-gray-600">
+                <h3 class="text-xl font-semibold mb-4 text-gray-300">Adicionar Cliente Direto à Fila</h3>
+                <button onclick="promptForAddToQueue('barber')"
+                        class="w-full px-6 py-3 bg-success-500 text-white font-bold rounded-lg hover:bg-green-600 transition duration-150 shadow-md">
+                    + Adicionar Cliente e Serviço
+                </button>
+            </div>
+
+            <div class="bg-primary-700 p-6 rounded-xl shadow-xl border border-gray-600">
+                <h3 class="text-xl font-semibold mb-4 text-gray-300 flex justify-between items-center">
+                    Fila de Espera (<span id="queue-count-barber">0</span>)
+                </h3>
+                <ul id="waiting-queue-list" class="space-y-3"></ul>
+                <p id="empty-queue-message" class="text-gray-500 italic hidden">A fila está vazia.</p>
+            </div>
+
+            <div class="bg-primary-700 p-6 rounded-xl shadow-xl border border-gray-600">
+                <h3 class="text-xl font-semibold mb-4 text-gray-300">Status das Cadeiras (10 Total)</h3>
+                <div id="chairs-status-barber" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4"></div>
+            </div>
+        </section>
+
+        <section id="view-agendamentos" class="app-view hidden space-y-8">
+            <div class="bg-primary-700 p-6 rounded-xl shadow-xl border border-gray-600">
+                <h3 class="text-xl font-semibold mb-4 text-gray-300">Gerenciar Agendamentos (Sábado)</h3>
+                <div class="flex flex-col sm:flex-row gap-2 mb-4">
+                    <input type="text" id="appointment-client-name" placeholder="Nome do Cliente para Agendar"
+                           class="flex-1 p-3 border border-gray-500 rounded-lg bg-gray-600 text-white focus:ring-success-500 focus:border-success-500 transition duration-150">
+                    <button onclick="document.getElementById('appointment-client-name').value = ''"
+                            class="p-3 bg-gray-500 text-white rounded-lg hover:bg-gray-400 transition">
+                        Limpar Nome
+                    </button>
+                </div>
+                <p class="text-sm text-gray-400 mb-4">Preencha o nome e clique em um horário "Livre" para reservar.</p>
+                <div id="saturday-appointments-list-admin" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3"></div>
+            </div>
+        </section>
+
+        <section id="view-dashboard" class="app-view hidden space-y-8">
+            <div class="bg-primary-700 p-6 rounded-xl shadow-xl border border-gray-600 space-y-4">
+                <h3 class="text-xl font-semibold text-gray-300">Filtrar Relatório</h3>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <button id="filter-today" class="px-4 py-2 bg-accent-400 text-white font-semibold rounded-lg shadow-md transition">Hoje</button>
+                    <button id="filter-month" class="px-4 py-2 bg-primary-600 text-gray-300 font-semibold rounded-lg shadow-md transition hover:bg-gray-500">Este Mês</button>
+                    <button id="filter-year" class="px-4 py-2 bg-primary-600 text-gray-300 font-semibold rounded-lg shadow-md transition hover:bg-gray-500">Este Ano</button>
+                </div>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-gray-600">
+                    <div>
+                        <label for="filter-date-specific" class="block text-sm font-medium text-gray-400 mb-1">Ver Dia Específico:</label>
+                        <input type="date" id="filter-date-specific" class="w-full p-2 border border-gray-500 rounded-lg bg-gray-600 text-white focus:ring-info-500 focus:border-info-500">
+                    </div>
+                    <div>
+                        <label for="filter-month-specific" class="block text-sm font-medium text-gray-400 mb-1">Ver Mês Específico:</label>
+                        <input type="month" id="filter-month-specific" class="w-full p-2 border border-gray-500 rounded-lg bg-gray-600 text-white focus:ring-info-500 focus:border-info-500">
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-primary-700 p-6 rounded-xl shadow-lg border-l-4 border-success-500">
+                    <p class="text-sm font-medium text-gray-400">Receita Total do Período</p>
+                    <p class="text-4xl font-extrabold text-success-500 mt-1" id="daily-revenue">R$ 0,00</p>
+                </div>
+                <div class="bg-primary-700 p-6 rounded-xl shadow-lg border-l-4 border-accent-400">
+                    <p class="text-sm font-medium text-gray-400">Cortes no Período</p>
+                    <p class="text-4xl font-extrabold text-accent-400 mt-1" id="daily-cuts">0</p>
+                </div>
+                <div class="bg-primary-700 p-6 rounded-xl shadow-lg border-l-4 border-info-500">
+                    <p class="text-sm font-medium text-gray-400">Serviço Mais Popular</p>
+                    <p class="text-lg font-extrabold text-info-500 mt-1" id="most-popular-service">N/A</p>
+                    <p class="text-xs text-gray-400" id="avg-duration">Duração Média: -- min</p>
+                </div>
+            </div>
+            
+            <div class="bg-primary-700 p-6 rounded-xl shadow-lg border border-gray-600">
+                <h3 class="text-xl font-semibold mb-4 text-gray-300">Histórico de Cortes (Últimos 20)</h3>
+                <ul id="history-list" class="space-y-3"></ul>
+            </div>
+        </section>
+
+        <section id="view-configuracoes" class="app-view hidden space-y-8">
+            <div class="bg-primary-700 p-6 rounded-xl shadow-xl border border-gray-600">
+                <h3 class="text-xl font-semibold mb-4 text-warning-700">🎵 Configurações de Som</h3>
+                
+                <div class="flex items-center justify-between mb-4">
+                    <label for="sounds-enabled" class="text-lg font-medium text-text-light">Ativar Sons de Notificação</label>
+                    <input type="checkbox" id="sounds-enabled" class="h-6 w-6 rounded text-accent-400 focus:ring-accent-400 border-gray-500 bg-gray-600">
+                </div>
+                
+                <div class="space-y-4 pt-4 border-t border-gray-600">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="sound-new-client" class="block text-sm font-medium text-gray-400 mb-1">Novo Cliente na Fila:</label>
+                            <select id="sound-new-client" class="w-full p-2 border border-gray-500 rounded-lg bg-gray-600 text-white focus:ring-info-500 focus:border-info-500">
+                                <option value="beep">Beep (Padrão)</option><option value="ding">Ding</option><option value="chime">Chime (Sino)</option><option value="notify">Notify (Grave)</option><option value="none">Nenhum</option>
+                            </select>
+                        </div>
+                         <div>
+                            <label for="sound-finish-cut" class="block text-sm font-medium text-gray-400 mb-1">Corte Finalizado (Pagamento):</label>
+                            <select id="sound-finish-cut" class="w-full p-2 border border-gray-500 rounded-lg bg-gray-600 text-white focus:ring-info-500 focus:border-info-500">
+                                <option value="beep">Beep</option><option value="ding">Ding (Padrão)</option><option value="chime">Chime (Sino)</option><option value="notify">Notify (Grave)</option><option value="none">Nenhum</option>
+                            </select>
+                        </div>
+                         <div>
+                            <label for="sound-new-appointment" class="block text-sm font-medium text-gray-400 mb-1">Novo Agendamento:</label>
+                            <select id="sound-new-appointment" class="w-full p-2 border border-gray-500 rounded-lg bg-gray-600 text-white focus:ring-info-500 focus:border-info-500">
+                                <option value="beep">Beep</option><option value="ding">Ding</option><option value="chime">Chime (Padrão)</option><option value="notify">Notify (Grave)</option><option value="none">Nenhum</option>
+                            </select>
+                        </div>
+                         <div>
+                            <label for="sound-cancel-appointment" class="block text-sm font-medium text-gray-400 mb-1">Agendamento Cancelado:</label>
+                            <select id="sound-cancel-appointment" class="w-full p-2 border border-gray-500 rounded-lg bg-gray-600 text-white focus:ring-info-500 focus:border-info-500">
+                                <option value="beep">Beep</option><option value="ding">Ding</option><option value="chime">Chime (Sino)</option><option value="notify">Notify (Padrão)</option><option value="none">Nenhum</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button onclick="saveSoundSettings()" class="mt-4 w-full px-6 py-3 bg-warning-700 text-white font-bold rounded-lg hover:bg-amber-600 transition duration-150 shadow-md">
+                        Salvar Configurações de Som
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-primary-700 p-6 rounded-xl shadow-xl border border-gray-600">
+                <h3 class="text-xl font-semibold mb-4 text-info-500">🔧 Configuração de Serviços e Duração</h3>
+                <div class="flex space-x-2 items-center mb-4">
+                    <input type="number" id="default-cut-duration-input" placeholder="Minutos Padrão" value="30" min="5"
+                           class="flex-1 p-3 border border-gray-500 rounded-lg bg-gray-600 text-white focus:ring-info-500 focus:border-info-500 transition duration-150">
+                    <span class="text-gray-400">Minutos (Duração Padrão)</span>
+                </div>
+                <div id="services-config-list" class="space-y-4"></div>
+                <button id="add-service-btn" class="mt-4 w-full px-6 py-2 bg-gray-600 text-info-500 font-medium rounded-lg hover:bg-gray-500 transition duration-150 shadow-md">
+                    + Adicionar Novo Serviço
+                </button>
+                <button onclick="saveConfig()" class="mt-4 w-full px-6 py-3 bg-info-500 text-white font-bold rounded-lg hover:bg-amber-600 transition duration-150 shadow-md">
+                    Salvar Configuração de Serviços
+                </button>
+            </div>
+            
+            <div class="bg-primary-700 p-6 rounded-xl shadow-xl border border-gray-600">
+                <h3 class="text-xl font-semibold mb-4 text-accent-400">🕒 Horário de Funcionamento</h3>
+                <div id="operating-hours-form" class="space-y-3"></div>
+                <button onclick="saveOperatingHours()" class="mt-4 w-full px-6 py-3 bg-accent-400 text-white font-bold rounded-lg hover:bg-blue-600 transition duration-150 shadow-md">
+                    Salvar Horários de Funcionamento
+                </button>
+            </div>
+        </section>
+
+        <div id="status-modal" class="fixed inset-0 bg-black bg-opacity-80 hidden items-center justify-center p-4 z-50">
+            <div class="bg-primary-700 p-6 rounded-xl shadow-2xl max-w-sm w-full border border-gray-600">
+                <h4 id="modal-title" class="text-xl font-bold mb-3 text-info-500"></h4>
+                <p id="modal-message" class="text-gray-300 mb-4"></p>
+                <button onclick="closeModal('status-modal')" class="w-full px-4 py-2 bg-accent-400 text-white rounded-lg hover:bg-blue-600 transition">Entendido</button>
+            </div>
+        </div>
+        <div id="confirm-modal" class="fixed inset-0 bg-black bg-opacity-80 hidden items-center justify-center p-4 z-50">
+            <div class="bg-primary-700 p-6 rounded-xl shadow-2xl max-w-sm w-full border border-gray-600">
+                <h4 class="text-xl font-bold mb-3 text-danger-500">Confirmar Ação</h4>
+                <p id="confirm-modal-message" class="text-gray-300 mb-4"></p>
+                <div class="flex space-x-3">
+                    <button id="confirm-modal-cancel" class="flex-1 px-4 py-2 bg-gray-600 text-gray-300 rounded-lg hover:bg-gray-500 transition">Cancelar</button>
+                    <button id="confirm-modal-confirm" class="flex-1 px-4 py-2 bg-danger-500 text-white rounded-lg hover:bg-red-600 transition font-bold">Confirmar</button>
+                </div>
+            </div>
+        </div>
+        <div id="add-to-queue-modal" class="fixed inset-0 bg-black bg-opacity-80 hidden items-center justify-center p-4 z-50">
+            <div class="bg-primary-700 p-6 rounded-xl shadow-2xl max-w-lg w-full border border-gray-600">
+                <h4 class="text-xl font-bold mb-3 text-success-500">Adicionar à Fila de Espera</h4>
+                <input type="text" id="queue-client-name" placeholder="Nome do Cliente" class="w-full p-3 border border-gray-500 rounded-lg bg-gray-600 text-white focus:ring-success-500 focus:border-success-500 transition duration-150 mb-4">
+                <h5 class="text-md font-semibold text-gray-400 mb-2">Selecione o Serviço:</h5>
+                <div id="queue-service-select" class="grid grid-cols-2 gap-2 mb-4"></div>
+                <p class="text-sm font-medium text-gray-400 mb-2">Tempo Estimado: <span id="queue-estimated-time-display" class="font-bold text-text-light">-- min</span></p>
+                <div class="flex space-x-3 mt-4">
+                    <button onclick="closeModal('add-to-queue-modal')" class="flex-1 px-4 py-2 bg-gray-600 text-gray-300 rounded-lg hover:bg-gray-500 transition">Cancelar</button>
+                    <button id="confirm-add-to-queue-btn" class="flex-1 px-4 py-2 bg-success-500 text-white rounded-lg hover:bg-green-600 transition font-bold">Entrar na Fila</button>
+                </div>
+            </div>
+        </div>
+        <div id="edit-client-modal" class="fixed inset-0 bg-black bg-opacity-80 hidden items-center justify-center p-4 z-50">
+            <div class="bg-primary-700 p-6 rounded-xl shadow-2xl max-w-sm w-full border border-gray-600">
+                <h4 class="text-xl font-bold mb-3 text-info-500">Editar Cliente da Fila</h4>
+                <input type="text" id="edit-client-name" placeholder="Nome do Cliente" class="w-full p-3 border border-gray-500 rounded-lg bg-gray-600 text-white focus:ring-info-500 focus:border-info-500 transition duration-150 mb-4">
+                <input type="number" id="edit-client-estimated-time" placeholder="Tempo Est. (min)" min="5" class="w-full p-3 border border-gray-500 rounded-lg bg-gray-600 text-white focus:ring-info-500 focus:border-info-500 transition duration-150 mb-4">
+                <input type="hidden" id="edit-client-original-index">
+                <div class="flex space-x-3">
+                    <button onclick="closeModal('edit-client-modal')" class="flex-1 px-4 py-2 bg-gray-600 text-gray-300 rounded-lg hover:bg-gray-500 transition">Cancelar</button>
+                    <button id="confirm-edit-client-btn" class="flex-1 px-4 py-2 bg-info-500 text-white rounded-lg hover:bg-amber-600 transition font-bold">Salvar Alterações</button>
+                </div>
+            </div>
+        </div>
+        <div id="start-cut-modal" class="fixed inset-0 bg-black bg-opacity-80 hidden items-center justify-center p-4 z-50">
+            <div class="bg-primary-700 p-6 rounded-xl shadow-2xl max-w-lg w-full border border-gray-600">
+                <h4 class="text-xl font-bold mb-3 text-accent-400">Iniciar Novo Corte</h4>
+                <p id="start-cut-modal-client" class="text-gray-300 mb-4 text-lg font-medium"></p>
+                <h5 class="text-md font-semibold text-gray-400 mb-2">1. Selecione o Serviço:</h5>
+                <div id="service-quick-select-start" class="grid grid-cols-2 gap-2 mb-4"></div>
+                <label for="cut-service-price" class="block text-sm font-medium text-gray-400 mb-2">Preço do Serviço (R$)</label>
+                <input type="number" id="cut-service-price" placeholder="40.00" step="0.01" min="0" class="w-full p-3 border border-gray-500 rounded-lg bg-gray-600 text-white focus:ring-accent-400 focus:border-accent-400 transition duration-150 mb-4">
+                <label for="cut-duration" class="block text-sm font-medium text-gray-400 mb-2">Duração Estimada (Minutos)</label>
+                <input type="number" id="cut-duration" placeholder="30" min="5" class="w-full p-3 border border-gray-500 rounded-lg bg-gray-600 text-white focus:ring-accent-400 focus:border-accent-400 transition duration-150 mb-4">
+                <div class="flex space-x-3">
+                    <button onclick="closeModal('start-cut-modal')" class="flex-1 px-4 py-2 bg-gray-600 text-gray-300 rounded-lg hover:bg-gray-500 transition">Cancelar</button>
+                    <button id="confirm-start-cut-btn" class="flex-1 px-4 py-2 bg-accent-400 text-white rounded-lg hover:bg-blue-600 transition font-bold">Confirmar e Iniciar Corte</button>
+                </div>
+            </div>
+        </div>
+        <div id="price-modal" class="fixed inset-0 bg-black bg-opacity-80 hidden items-center justify-center p-4 z-50">
+            <div class="bg-primary-700 p-6 rounded-xl shadow-2xl max-w-lg w-full border border-gray-600">
+                <h4 class="text-xl font-bold mb-3 text-success-500">Finalizar Corte e Cobrar</h4>
+                <p id="price-modal-client" class="text-gray-300 mb-4 text-lg font-medium"></p>
+                <h5 class="text-md font-semibold text-gray-400 mb-2">Seleção Rápida de Serviço:</h5>
+                <div id="service-quick-select-finish" class="grid grid-cols-2 gap-2 mb-4"></div>
+                <label for="cut-price" class="block text-sm font-medium text-gray-400 mb-2">Valor Final Cobrado (R$)</label>
+                <input type="number" id="cut-price" placeholder="40.00" step="0.01" min="0" class="w-full p-3 border border-gray-500 rounded-lg bg-gray-600 text-white focus:ring-success-500 focus:border-success-500 transition duration-150 mb-4">
+                <div class="flex space-x-3">
+                    <button onclick="closeModal('price-modal')" class="flex-1 px-4 py-2 bg-gray-600 text-gray-300 rounded-lg hover:bg-gray-500 transition">Cancelar</button>
+                    <button id="confirm-finish-cut-btn" class="flex-1 px-4 py-2 bg-success-500 text-white rounded-lg hover:bg-green-600 transition font-bold">Registrar e Finalizar</button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection, addDoc, updateDoc, increment, getDocs, query, limit, setLogLevel, where, orderBy } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        
+        // =========================================================
+        // ⚠️ CONFIGURAÇÕES SAAS E STRIPE (Preencher)
+        // =========================================================
+        const SAAS_RATE = 0.50; // R$ 0,50 por serviço (uso)
+        
+        // Chave pública fornecida pelo usuário. Verificada para ter a estrutura correta.
+        const STRIPE_PUBLISHABLE_KEY = 'pk_live_51RYewZGppUSyQLYKTZgweK59oGB7BclYraSrMSNc7UjIoVaCLwXcgklNoB8P5BXgFveFToXqHPZqew2HVUUns1sr00ritVXY7B'; 
+
+        // ID de Preço fornecido pelo usuário. REMOVEMOS O ESPAÇO EXTRA.
+        const STRIPE_PRICE_ID = 'price_1SRkQMGppUSyQLYKZxs0n9gs'; 
+
+        let stripe;
+        try {
+            // Tenta inicializar o Stripe com a chave fornecida
+            stripe = Stripe(STRIPE_PUBLISHABLE_KEY);
+        } catch (e) {
+            console.error("Erro ao inicializar Stripe. Verifique STRIPE_PUBLISHABLE_KEY.", e);
+        }
+        // =========================================================
+
+        // --- Constantes Globais ---
+        const NUM_CHAIRS = 10;
+        const firebaseConfig = {
+            apiKey: "AIzaSyAfWHUkagQeUBaHoo4bXz-JpPnE_BGyt9k",
+            authDomain: "megasistemasbarbershop-2d373.firebaseapp.com",
+            projectId: "megasistemasbarbershop-2d373",
+            storageBucket: "megasistemasbarbershop-2d373.firebasestorage.app",
+            messagingSenderId: "1056372402759",
+            appId: "1:1056372402759:web:75dcfea2a159fa89ae9f62"
+        };
+        const appId = firebaseConfig.appId;
+        const initialAuthToken = null; 
+
+        let db, auth, userId = 'anon';
+        let isAuthReady = false;
+        let activeIntervalId = null; 
+        let oldQueueLength = 0; 
+        
+        // --- Constantes de Caminho ---
+        const ARTIFACTS_COL_NAME = 'artifacts';
+        const PUBLIC_DOC_ID = 'public'; 
+        const DATA_COL_NAME = 'data'; 
+        const STATE_COL_NAME = 'barberShopState'; 
+        const CONFIG_COL_NAME = 'serviceConfigCollection'; 
+        const HISTORY_COL_NAME = 'cutsHistory'; 
+        const VIEWER_COL_NAME = 'viewerCounter';
+        const SAAS_LOG_COL_NAME = 'saasBillingLog'; // NOVO: Coleção de Log de Faturamento
+        
+        const STATE_DOC_ID = 'currentStatus';
+        const CONFIG_DOC_ID = 'servicePrices';
+        const VIEWER_DOC_ID = 'viewerCount';
+        const APPOINTMENTS_DOC_ID = 'saturdayAppointments';
+
+        // --- Variáveis de Estado ---
+        let state = {
+            numChairs: NUM_CHAIRS,
+            waitingQueue: [], 
+            chairStatus: Array(NUM_CHAIRS).fill({ clientName: 'Livre', service: null, endTime: null, startTime: null, duration: 0 })
+        };
+        let config = {
+            defaultCutDuration: 30,
+            services: [ { name: 'Corte', price: 40.00, duration: 30 } ],
+            operatingHours: {
+                1: { open: '13:00', close: '20:00' }, 2: { open: '10:00', close: '20:00' },
+                3: { open: '10:00', close: '20:00' }, 4: { open: '10:00', close: '20:00' },
+                5: { open: '10:00', close: '20:00' }, 6: { open: '09:00', close: '20:00' }, 0: null
+            },
+            soundSettings: {
+                enabled: true,
+                onNewClient: 'beep', onFinishCut: 'ding',
+                onNewAppointment: 'chime', onCancelAppointment: 'notify'
+            }
+        };
+        let saturdayAppointments = []; 
+        let pendingQueueClient = { name: '', service: null, duration: 0, servicePrice: 0 };
+        let currentCaller = 'barber'; 
+        let currentSaasUsage = 0; // NOVO: Contador de uso pendente
+        
+        let audioContext;
+        try {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        } catch (e) { console.warn("AudioContext não é suportado."); }
+
+        setLogLevel('Error'); 
+
+        // --- Funções Auxiliares de UI/UX ---
+        function openModal(modalId, title = '', message = '') {
+            const modal = document.getElementById(modalId);
+            if (modalId === 'status-modal') {
+                if (title) document.getElementById('modal-title').textContent = title;
+                if (message) document.getElementById('modal-message').textContent = message;
+            }
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+        window.closeModal = function(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+            document.getElementById(modalId).classList.remove('flex');
+        }
+        function showConfirmModal(message, onConfirm, onCancel = null) {
+            document.getElementById('confirm-modal-message').textContent = message;
+            const confirmBtn = document.getElementById('confirm-modal-confirm');
+            const cancelBtn = document.getElementById('confirm-modal-cancel');
+            confirmBtn.onclick = null; cancelBtn.onclick = null;
+            confirmBtn.onclick = () => { closeModal('confirm-modal'); if (onConfirm) onConfirm(); };
+            cancelBtn.onclick = () => { closeModal('confirm-modal'); if (onCancel) onCancel(); };
+            openModal('confirm-modal');
+        }
+        
+        // --- LÓGICA DE NAVEGAÇÃO (SIDEBAR) ---
+        const sidebar = document.getElementById('sidebar-menu');
+        const overlay = document.getElementById('sidebar-overlay');
+        const openMenuBtn = document.getElementById('open-menu-btn');
+        const closeMenuBtn = document.getElementById('close-menu-btn');
+        const appViews = document.querySelectorAll('.app-view');
+        const navLinks = document.querySelectorAll('.nav-link');
+        const headerTitle = document.getElementById('header-title');
+        const titles = {
+            'view-fila': '✂️ Fila e Cadeiras',
+            'view-agendamentos': '📅 Agendamentos',
+            'view-dashboard': '📊 Dashboard',
+            'view-configuracoes': '⚙️ Configurações'
+        };
+
+        function openMenu() {
+            overlay.classList.remove('hidden');
+            sidebar.classList.remove('-translate-x-full');
+        }
+        function closeMenu() {
+            overlay.classList.add('hidden');
+            sidebar.classList.add('-translate-x-full');
+        }
+        
+        window.setView = function(viewId) {
+            appViews.forEach(view => view.classList.add('hidden'));
+            document.getElementById(viewId).classList.remove('hidden');
+            headerTitle.textContent = titles[viewId] || 'Gestão da Barbearia';
+            navLinks.forEach(link => {
+                if (link.getAttribute('onclick') === `setView('${viewId}')`) {
+                    link.classList.add('bg-accent-400', 'text-white');
+                    link.classList.remove('text-gray-300', 'hover:bg-primary-700');
+                } else {
+                    link.classList.remove('bg-accent-400', 'text-white');
+                    link.classList.add('text-gray-300', 'hover:bg-primary-700');
+                }
+            });
+            closeMenu();
+            
+            if (viewId === 'view-dashboard') {
+                document.getElementById('filter-today').click();
+            }
+        }
+
+        // --- LÓGICA DE SOM ---
+        function playSound(type, freq, duration) {
+            if (!audioContext) return;
+            try {
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                oscillator.type = type;
+                oscillator.frequency.setValueAtTime(freq, audioContext.currentTime);
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime); 
+                oscillator.start();
+                oscillator.stop(audioContext.currentTime + duration);
+            } catch (e) { console.warn("Erro ao tocar som:", e); }
+        }
+        function playBeep() { playSound('sine', 880, 0.1); } 
+        function playDing() { playSound('triangle', 1200, 0.15); } 
+        function playChime() { playSound('sine', 1046.50, 0.1); setTimeout(() => playSound('sine', 1396.91, 0.1), 120); }
+        function playNotify() { playSound('square', 440, 0.15); } 
+        
+        window.playNotificationSound = function(eventType) {
+            if (!config.soundSettings || !config.soundSettings.enabled) return;
+            let soundToPlay = 'none';
+            switch (eventType) {
+                case 'onNewClient':      soundToPlay = config.soundSettings.onNewClient; break;
+                case 'onFinishCut':      soundToPlay = config.soundSettings.onFinishCut; break;
+                case 'onNewAppointment': soundToPlay = config.soundSettings.onNewAppointment; break;
+                case 'onCancelAppointment': soundToPlay = config.soundSettings.onCancelAppointment; break;
+            }
+            switch (soundToPlay) {
+                case 'beep':   playBeep(); break;
+                case 'ding':   playDing(); break;
+                case 'chime':  playChime(); break;
+                case 'notify': playNotify(); break;
+                default: break; 
+            }
+        }
+        
+        // --- Funções de Auth e Inicialização ---
+        async function initFirebase() {
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                onAuthStateChanged(auth, (user) => {
+                    if (!isAuthReady) { 
+                        if (user) {
+                            userId = user.uid;
+                            document.getElementById('user-id-display').textContent = `ID: ${userId.substring(0, 8)}...`;
+                            incrementViewerCount(1);
+                            window.addEventListener('beforeunload', () => incrementViewerCount(-1));
+                        }
+                        isAuthReady = true;
+                        setupFirestoreListeners();
+                        document.getElementById('loading-spinner').classList.add('hidden');
+                        
+                        // Setup da Navegação
+                        openMenuBtn.onclick = openMenu;
+                        closeMenuBtn.onclick = closeMenu;
+                        overlay.onclick = closeMenu;
+                        
+                        renderApp(); 
+                        startTick(); 
+                        setupDashboardFilters(); 
+                    }
+                });
+                await (initialAuthToken ? signInWithCustomToken(auth, initialAuthToken) : signInAnonymously(auth));
+            } catch (error) { console.error("Erro na inicialização do Firebase:", error); }
+        }
+        async function incrementViewerCount(value) {
+            if (!db || !isAuthReady) return;
+            try {
+                const docRef = doc(db, ARTIFACTS_COL_NAME, appId, PUBLIC_DOC_ID, DATA_COL_NAME, VIEWER_COL_NAME, VIEWER_DOC_ID);
+                await setDoc(docRef, { count: increment(value) }, { merge: true });
+            } catch (error) { console.warn("Falha ao atualizar o contador de visualizadores:", error); }
+        }
+
+        // --- Listeners do Firestore ---
+        function setupFirestoreListeners() {
+            if (!db || !isAuthReady) return;
+
+            // Listener 1: Estado (Fila/Cadeiras)
+            const stateDocRef = doc(db, ARTIFACTS_COL_NAME, appId, PUBLIC_DOC_ID, DATA_COL_NAME, STATE_COL_NAME, STATE_DOC_ID);
+            onSnapshot(stateDocRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    if (data.waitingQueue && data.waitingQueue.length > oldQueueLength) {
+                        document.getElementById('new-client-alert').classList.remove('hidden');
+                        playNotificationSound('onNewClient');
+                        setTimeout(() => document.getElementById('new-client-alert').classList.add('hidden'), 5000);
+                    }
+                    oldQueueLength = data.waitingQueue ? data.waitingQueue.length : 0;
+                    state.waitingQueue = data.waitingQueue || [];
+                    state.chairStatus = data.chairStatus || Array(NUM_CHAIRS).fill({ clientName: 'Livre', service: null, endTime: null, startTime: null, duration: 0 });
+                    state.numChairs = data.numChairs || NUM_CHAIRS;
+                    
+                    renderQueueList(); 
+                    renderBarberChairs(); 
+                    
+                } else { updateState(state); }
+            }, (error) => console.error("Erro no listener do Estado:", error));
+            
+            // Listener 2: Configuração
+            const configDocRef = doc(db, ARTIFACTS_COL_NAME, appId, PUBLIC_DOC_ID, DATA_COL_NAME, CONFIG_COL_NAME, CONFIG_DOC_ID);
+            onSnapshot(configDocRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    config = { ...config, ...data };
+                    
+                    renderServiceConfig();
+                    renderOperatingHours();
+                    renderSoundSettings(); 
+                    
+                } else { updateConfig(config); }
+            }, (error) => console.error("Erro no listener de Configuração:", error));
+
+            // Listener 3: Agendamentos de Sábado
+            const appointmentsDocRef = doc(db, ARTIFACTS_COL_NAME, appId, PUBLIC_DOC_ID, DATA_COL_NAME, CONFIG_COL_NAME, APPOINTMENTS_DOC_ID);
+            onSnapshot(appointmentsDocRef, (docSnap) => {
+                saturdayAppointments = docSnap.exists() ? (docSnap.data().slots || []) : [];
+                renderSaturdayAppointmentsAdmin();
+            }, (error) => console.error("Erro no listener de Agendamentos:", error));
+
+             // Listener 4: Contador de Visualizadores
+            const viewerDocRef = doc(db, ARTIFACTS_COL_NAME, appId, PUBLIC_DOC_ID, DATA_COL_NAME, VIEWER_COL_NAME, VIEWER_DOC_ID);
+            onSnapshot(viewerDocRef, (docSnap) => {
+                viewerCount = docSnap.exists() ? (docSnap.data().count || 0) : 0;
+                if (viewerCount < 0) { viewerCount = 0; updateDoc(viewerDocRef, { count: 0 }); }
+                document.getElementById('viewer-count-text').textContent = viewerCount;
+            }, (error) => console.error("Erro no listener de Visualizadores:", error));
+            
+            // NOVO Listener 5: Log de Faturamento SAAS para Self-Billing
+            const saasLogColRef = collection(db, ARTIFACTS_COL_NAME, appId, PUBLIC_DOC_ID, DATA_COL_NAME, SAAS_LOG_COL_NAME);
+            const pendingUsageQuery = query(saasLogColRef, where("isBilled", "==", false));
+            onSnapshot(pendingUsageQuery, (snapshot) => {
+                currentSaasUsage = 0;
+                snapshot.forEach(doc => {
+                    const data = doc.data();
+                    if (!data.isBilled) {
+                         currentSaasUsage += (data.count || 1); 
+                    }
+                });
+                renderSaasBillingPanel();
+            }, (error) => console.error("Erro no listener de Faturamento SAAS:", error));
+        }
+
+        // --- Funções de Atualização do BD ---
+        async function updateState(newState) {
+            if (!db || !isAuthReady) return;
+            try {
+                const docRef = doc(db, ARTIFACTS_COL_NAME, appId, PUBLIC_DOC_ID, DATA_COL_NAME, STATE_COL_NAME, STATE_DOC_ID);
+                await setDoc(docRef, newState);
+            } catch (error) { openModal("status-modal", "Erro de Gravação", "Não foi possível salvar o estado."); }
+        }
+        async function updateSaturdaySlots(newSlots) {
+            if (!db || !isAuthReady) return;
+            try {
+                const docRef = doc(db, ARTIFACTS_COL_NAME, appId, PUBLIC_DOC_ID, DATA_COL_NAME, CONFIG_COL_NAME, APPOINTMENTS_DOC_ID);
+                await setDoc(docRef, { slots: newSlots }, { merge: true });
+            } catch (error) { openModal("status-modal", "Erro de Gravação", "Não foi possível salvar o agendamento."); }
+        }
+        async function updateConfig(newConfig) {
+            if (!db || !isAuthReady) return;
+            try {
+                const docRef = doc(db, ARTIFACTS_COL_NAME, appId, PUBLIC_DOC_ID, DATA_COL_NAME, CONFIG_COL_NAME, CONFIG_DOC_ID);
+                await setDoc(docRef, newConfig);
+            } catch (error) { openModal("status-modal", "Erro de Gravação", "Não foi possível salvar a configuração."); }
+        }
+        async function logFinishedCut(clientName, price, serviceName, duration) {
+            if (!db || !isAuthReady) return;
+            try {
+                const historyCollection = collection(db, ARTIFACTS_COL_NAME, appId, PUBLIC_DOC_ID, DATA_COL_NAME, HISTORY_COL_NAME);
+                await addDoc(historyCollection, { clientName, price, service: serviceName, duration, barberId: userId, timestamp: new Date().toISOString() });
+                
+                // NOVO: Loga o uso para o sistema SAAS (cobrança por uso)
+                await logSaasUsage(clientName);
+
+            } catch (error) { openModal("status-modal", "Erro de Histórico", "Falha ao registrar o corte financeiramente."); }
+        }
+        
+        // NOVO: Função para marcar o uso como pago
+        async function markUsageAsPaid(quantityPaid) {
+            if (!db || !isAuthReady) return;
+             try {
+                const saasLogColRef = collection(db, ARTIFACTS_COL_NAME, appId, PUBLIC_DOC_ID, DATA_COL_NAME, SAAS_LOG_COL_NAME);
+                const pendingUsageQuery = query(saasLogColRef, where("isBilled", "==", false), limit(quantityPaid));
+                const snapshot = await getDocs(pendingUsageQuery);
+                
+                let count = 0;
+                snapshot.forEach(docSnap => {
+                    if (count < quantityPaid) {
+                        const docRef = doc(saasLogColRef, docSnap.id);
+                        updateDoc(docRef, { isBilled: true, paidAt: new Date().toISOString() });
+                        count++;
+                    }
+                });
+                openModal("status-modal", "Sucesso!", `Pagamento registrado com sucesso. ${quantityPaid} usos foram quitados.`);
+            } catch (error) {
+                console.error("Erro ao marcar uso como pago:", error);
+                openModal("status-modal", "Erro de Pagamento", "O pagamento foi realizado, mas falhamos em atualizar o saldo no banco de dados. Contate o suporte.");
+            }
+        }
+        
+        // NOVO: Função para logar o uso do serviço para cobrança
+        async function logSaasUsage(clientName) {
+            if (!db || !isAuthReady) return;
+            try {
+                const saasLogCol = collection(db, ARTIFACTS_COL_NAME, appId, PUBLIC_DOC_ID, DATA_COL_NAME, SAAS_LOG_COL_NAME);
+                await addDoc(saasLogCol, { 
+                    appId: appId, 
+                    client: clientName,
+                    count: 1, // 1 unidade de uso
+                    fee: SAAS_RATE,
+                    isBilled: false, 
+                    timestamp: new Date().toISOString() 
+                });
+            } catch (e) {
+                console.error("Falha ao registrar uso SAAS:", e);
+                // Não exibe modal, pois é uma função de fundo.
+            }
+        }
+        
+        // NOVO: Função de Checkout do Stripe
+        window.startStripeCheckout = async function() {
+            if (currentSaasUsage === 0 || !stripe || !STRIPE_PRICE_ID) return;
+            
+            // O Stripe Checkout requer que você esteja em um domínio ativo (não funciona em file://)
+            // CORREÇÃO: Passar o 'usage_count' como parâmetro na URL de sucesso
+            const successUrl = `${window.location.origin}${window.location.pathname}?payment=success&usage_count=${currentSaasUsage}`;
+            const cancelUrl = `${window.location.origin}${window.location.pathname}?payment=cancelled`;
+
+            try {
+                const result = await stripe.redirectToCheckout({
+                    lineItems: [
+                        {
+                            price: STRIPE_PRICE_ID, // ID do seu produto de R$ 0,50
+                            quantity: currentSaasUsage // Quantidade de usos pendentes
+                        }
+                    ],
+                    mode: 'payment',
+                    successUrl: successUrl,
+                    cancelUrl: cancelUrl,
+                    clientReferenceId: appId 
+                });
+
+                if (result.error) {
+                    console.error('Stripe Checkout error:', result.error.message);
+                    openModal("status-modal", "Erro de Checkout", "Ocorreu um erro ao iniciar o pagamento. Verifique as chaves e o console.");
+                } else {
+                    // Após a conclusão bem-sucedida (o Stripe redirecionará), o parâmetro 'payment=success'
+                    // será tratado na função checkPaymentStatus (no final do script)
+                }
+            } catch (e) {
+                console.error("Erro ao redirecionar para o Stripe:", e);
+                openModal("status-modal", "Erro Crítico", "Falha na comunicação com o Stripe. Verifique as chaves API.");
+            }
+        }
+        
+        // --- Funções de Configuração ---
+        window.saveConfig = async function() {
+             if (!db || !isAuthReady) return;
+               const serviceRows = document.querySelectorAll('.service-row');
+               const defaultDurationInput = document.getElementById('default-cut-duration-input');
+               let newServices = [];
+               let valid = true;
+               const defaultDuration = parseInt(defaultDurationInput.value, 10);
+               if (isNaN(defaultDuration) || defaultDuration < 5) {
+                   openModal("status-modal", "Erro de Duração", "A duração padrão mínima deve ser de 5 minutos."); return;
+               }
+               serviceRows.forEach((row, index) => {
+                   const name = row.querySelector('.service-name').value.trim();
+                   const price = parseFloat(row.querySelector('.service-price').value);
+                   const duration = parseInt(row.querySelector('.service-duration').value, 10);
+                   if (name && !isNaN(price) && price >= 0 && !isNaN(duration) && duration >= 5) {
+                       newServices.push({ name, price, duration });
+                   } else if (name || row.querySelector('.service-price').value.trim() !== '' || row.querySelector('.service-duration').value.trim() !== '') {
+                       valid = false;
+                       openModal("status-modal", "Erro de Configuração", `Serviço "${name || `linha ${index+1}`}" tem dados inválidos.`);
+                   }
+               });
+               if (valid) {
+                   const newConfig = { ...config, services: newServices.filter(s => s.name), defaultCutDuration: defaultDuration };
+                   await updateConfig(newConfig);
+                   openModal("status-modal", "Configuração Salva", "Os serviços, preços e durações foram atualizados.");
+               }
+        }
+        window.saveOperatingHours = async function() {
+            if (!db || !isAuthReady) return;
+            try {
+                const newHours = {
+                    1: { open: document.getElementById('day-1-open').value, close: document.getElementById('day-1-close').value },
+                    2: { open: document.getElementById('day-2-open').value, close: document.getElementById('day-2-close').value },
+                    3: { open: document.getElementById('day-3-open').value, close: document.getElementById('day-3-close').value },
+                    4: { open: document.getElementById('day-4-open').value, close: document.getElementById('day-4-close').value },
+                    5: { open: document.getElementById('day-5-open').value, close: document.getElementById('day-5-close').value },
+                    6: { open: document.getElementById('day-6-open').value, close: document.getElementById('day-6-close').value },
+                    0: null
+                };
+                const newConfig = { ...config, operatingHours: newHours };
+                await updateConfig(newConfig);
+                openModal("status-modal", "Horários Salvos", "O horário de funcionamento foi atualizado.");
+            } catch (e) { openModal("status-modal", "Erro", "Não foi possível salvar os horários."); }
+        }
+        
+        window.saveSoundSettings = async function() {
+            if (!db || !isAuthReady) return;
+            try {
+                const newSoundSettings = {
+                    enabled: document.getElementById('sounds-enabled').checked,
+                    onNewClient: document.getElementById('sound-new-client').value,
+                    onFinishCut: document.getElementById('sound-finish-cut').value,
+                    onNewAppointment: document.getElementById('sound-new-appointment').value,
+                    onCancelAppointment: document.getElementById('sound-cancel-appointment').value
+                };
+                const newConfig = { ...config, soundSettings: newSoundSettings };
+                await updateConfig(newConfig);
+                openModal("status-modal", "Sons Salvos", "As configurações de som foram atualizadas.");
+            } catch (e) { openModal("status-modal", "Erro", "Não foi possível salvar as configurações de som."); }
+        }
+
+        // --- Funções de Gerenciamento da Fila ---
+        window.promptForAddToQueue = function(caller) {
+            currentCaller = caller;
+            const nameInput = document.getElementById('queue-client-name');
+            const timeDisplay = document.getElementById('queue-estimated-time-display');
+            const selectEl = document.getElementById('queue-service-select');
+            nameInput.value = '';
+            pendingQueueClient = { name: '', service: null, duration: config.defaultCutDuration, servicePrice: 0 };
+            timeDisplay.textContent = `${config.defaultCutDuration} min (Padrão)`;
+            selectEl.innerHTML = '';
+            if (config.services.length === 0) {
+                 selectEl.innerHTML = '<p class="text-gray-400 col-span-2">Nenhum serviço configurado.</p>';
+            }
+            config.services.forEach(service => {
+                const button = document.createElement('button');
+                button.textContent = `${service.name} (R$ ${service.price.toFixed(2).replace('.', ',')} | ${service.duration} min)`;
+                button.className = 'px-3 py-2 text-sm bg-gray-600 text-gray-200 rounded-lg hover:bg-accent-400 hover:text-white transition shadow-md truncate';
+                button.onclick = () => {
+                    document.querySelectorAll('#queue-service-select button').forEach(btn => btn.classList.remove('ring-2', 'ring-accent-400'));
+                    pendingQueueClient.service = service.name;
+                    pendingQueueClient.servicePrice = service.price;
+                    pendingQueueClient.duration = service.duration || config.defaultCutDuration;
+                    timeDisplay.textContent = `${pendingQueueClient.duration} min (${service.name})`;
+                    button.classList.add('ring-2', 'ring-accent-400');
+                };
+                selectEl.appendChild(button);
+            });
+            document.getElementById('confirm-add-to-queue-btn').onclick = () => {
+                const clientName = nameInput.value.trim();
+                if (!clientName) { openModal("status-modal", "Dados Inválidos", "Por favor, insira o nome."); return; }
+                if (!pendingQueueClient.service) {
+                    window.addToQueue(clientName, 'Sem Serviço', config.defaultCutDuration, 0);
+                } else {
+                    window.addToQueue(clientName, pendingQueueClient.service, pendingQueueClient.duration, pendingQueueClient.servicePrice);
+                }
+                closeModal('add-to-queue-modal');
+            };
+            openModal('add-to-queue-modal');
+        };
+        window.addToQueue = function(name, serviceName, estimatedTime, servicePrice) {
+            let estimated = estimatedTime || config.defaultCutDuration;
+            if (state.waitingQueue.some(c => c.name.toLowerCase() === name.toLowerCase())) {
+                openModal("status-modal", "Cliente Já na Fila", `${name} já está na fila de espera.`); return;
+            }
+            if (name && state.waitingQueue.length < 20) { 
+                const newClient = { name, estimatedTime: estimated, service: serviceName, price: servicePrice, id: crypto.randomUUID() };
+                updateState({ ...state, waitingQueue: [...state.waitingQueue, newClient] });
+            } else { openModal("status-modal", "Erro", "Fila cheia ou nome inválido."); }
+        };
+        let pendingStartCut = { clientName: null, estimatedTime: null, chairIndex: null };
+        window.promptForStartCut = function(clientName, estimatedTime, chairIndex) {
+            pendingStartCut = { clientName, estimatedTime, chairIndex };
+            const clientData = state.waitingQueue.find(c => c.name === clientName) || state.chairStatus[chairIndex];
+            let initialPrice = clientData.price || 0;
+            let initialService = clientData.service || 'Serviço Personalizado';
+            let initialDuration = clientData.estimatedTime || clientData.duration || config.defaultCutDuration;
+            document.getElementById('start-cut-modal-client').textContent = `Cliente: ${clientName} (Cadeira ${chairIndex + 1})`;
+            document.getElementById('cut-duration').value = initialDuration; 
+            document.getElementById('cut-service-price').value = initialPrice > 0 ? initialPrice.toFixed(2) : '';
+            const quickSelectEl = document.getElementById('service-quick-select-start');
+            quickSelectEl.innerHTML = '';
+            config.services.forEach(service => {
+                const button = document.createElement('button');
+                button.textContent = `${service.name} (R$ ${service.price.toFixed(2).replace('.', ',')} | ${service.duration} min)`;
+                button.className = 'px-3 py-2 text-sm bg-gray-600 text-gray-200 rounded-lg hover:bg-gray-500 transition shadow-md truncate';
+                if (service.name === initialService) { button.classList.add('ring-2', 'ring-accent-400'); }
+                button.onclick = () => {
+                    document.getElementById('cut-service-price').value = service.price.toFixed(2);
+                    document.getElementById('cut-duration').value = service.duration;
+                    document.querySelectorAll('#service-quick-select-start button').forEach(btn => btn.classList.remove('ring-2', 'ring-accent-400'));
+                    button.classList.add('ring-2', 'ring-accent-400');
+                };
+                quickSelectEl.appendChild(button);
+            });
+            document.getElementById('confirm-start-cut-btn').onclick = () => {
+                const servicePrice = parseFloat(document.getElementById('cut-service-price').value);
+                const cutDuration = parseInt(document.getElementById('cut-duration').value, 10);
+                if (isNaN(servicePrice) || servicePrice < 0) { openModal("status-modal", "Valor Inválido", "Insira um preço válido."); return; }
+                if (isNaN(cutDuration) || cutDuration < 5) { openModal("status-modal", "Duração Inválida", "A duração mínima é 5 min."); return; }
+                let serviceName = config.services.find(s => s.price === servicePrice)?.name || initialService;
+                startCut(pendingStartCut.clientName, pendingStartCut.chairIndex, serviceName, servicePrice, cutDuration);
+                closeModal('start-cut-modal');
+            };
+            openModal('start-cut-modal');
+        }
+        function startCut(clientName, chairIndex, serviceName, servicePrice, duration) {
+            let newQueue = [...state.waitingQueue];
+            let newChairs = [...state.chairStatus];
+            const queueIndex = newQueue.findIndex(q => q.name === clientName);
+            if (queueIndex !== -1) { newQueue.splice(queueIndex, 1); }
+            const startTime = Date.now();
+            const endTime = startTime + (duration * 60 * 1000); 
+            newChairs[chairIndex] = { clientName, service: serviceName, price: servicePrice, duration, startTime, endTime };
+            updateState({ ...state, waitingQueue: newQueue, chairStatus: newChairs });
+        }
+        let pendingFinishCut = { chairIndex: null, clientName: null, price: null, duration: null, service: null };
+        window.promptForPrice = function(chairIndex) {
+            const chairData = state.chairStatus[chairIndex];
+            pendingFinishCut = { chairIndex, ...chairData };
+            document.getElementById('price-modal-client').textContent = `Cliente: ${chairData.clientName} (Estimativa: R$ ${chairData.price.toFixed(2).replace('.', ',')})`;
+            document.getElementById('cut-price').value = chairData.price ? chairData.price.toFixed(2) : ''; 
+            const quickSelectEl = document.getElementById('service-quick-select-finish');
+            quickSelectEl.innerHTML = '';
+            config.services.forEach(service => {
+                const button = document.createElement('button');
+                button.textContent = `${service.name} (R$ ${service.price.toFixed(2).replace('.', ',')})`;
+                button.className = 'px-3 py-2 text-sm bg-gray-600 text-gray-200 rounded-lg hover:bg-gray-500 transition shadow-md truncate';
+                if (service.price === chairData.price) { button.classList.add('ring-2', 'ring-success-500'); }
+                button.onclick = () => {
+                    document.getElementById('cut-price').value = service.price.toFixed(2);
+                    document.querySelectorAll('#service-quick-select-finish button').forEach(btn => btn.classList.remove('ring-2', 'ring-success-500'));
+                    button.classList.add('ring-2', 'ring-success-500');
+                };
+                quickSelectEl.appendChild(button);
+            });
+            document.getElementById('confirm-finish-cut-btn').onclick = () => {
+                const finalPrice = parseFloat(document.getElementById('cut-price').value);
+                if (isNaN(finalPrice) || finalPrice < 0) { openModal("status-modal", "Valor Inválido", "Insira um preço válido (R$ 0 ou mais)."); return; }
+                finishCutAndLog(pendingFinishCut.chairIndex, pendingFinishCut.clientName, finalPrice, pendingFinishCut.service, pendingFinishCut.duration);
+                closeModal('price-modal');
+            };
+            openModal('price-modal');
+        }
+        async function finishCutAndLog(chairIndex, clientName, finalPrice, serviceName, duration) {
+            await logFinishedCut(clientName, finalPrice, serviceName, duration);
+            playNotificationSound('onFinishCut'); 
+            
+            let newChairs = [...state.chairStatus];
+            let newQueue = [...state.waitingQueue];
+            newChairs[chairIndex] = { clientName: 'Livre', service: null, endTime: null, startTime: null, duration: 0 };
+            if (newQueue.length > 0) {
+                const nextClientData = newQueue.shift(); 
+                newChairs[chairIndex] = { clientName: nextClientData.name, service: nextClientData.service, price: nextClientData.price, duration: nextClientData.estimatedTime, startTime: null, endTime: null };
+                 setTimeout(() => {
+                    const currentState = state.chairStatus; 
+                    const nextChairIndex = currentState.findIndex(c => c.clientName === nextClientData.name && c.startTime === null);
+                    if (nextChairIndex !== -1) { promptForStartCut(nextClientData.name, nextClientData.estimatedTime, nextChairIndex); }
+                 }, 500); 
+            }
+            updateState({ ...state, waitingQueue: newQueue, chairStatus: newChairs });
+        }
+        window.promptForEdit = function(clientIndex) {
+            const client = state.waitingQueue[clientIndex];
+            if (!client) return;
+            document.getElementById('edit-client-name').value = client.name;
+            document.getElementById('edit-client-estimated-time').value = client.estimatedTime;
+            document.getElementById('edit-client-original-index').value = clientIndex;
+            openModal('edit-client-modal');
+        }
+        document.getElementById('confirm-edit-client-btn').onclick = function() {
+            const index = parseInt(document.getElementById('edit-client-original-index').value, 10);
+            const newName = document.getElementById('edit-client-name').value.trim();
+            const newTime = parseInt(document.getElementById('edit-client-estimated-time').value, 10);
+            if (newName && !isNaN(newTime) && newTime >= 5) {
+                const newQueue = [...state.waitingQueue];
+                newQueue[index] = { ...newQueue[index], name: newName, estimatedTime: newTime };
+                updateState({ ...state, waitingQueue: newQueue });
+                closeModal('edit-client-modal');
+            } else { openModal("status-modal", "Dados Inválidos", "Preencha o nome e o tempo estimado (mínimo 5 min)."); }
+        }
+        window.removeFromQueue = function(clientIndex) {
+            const clientName = state.waitingQueue[clientIndex]?.name;
+            showConfirmModal(`Tem certeza que deseja remover ${clientName} da fila?`, () => {
+                const newQueue = [...state.waitingQueue];
+                newQueue.splice(clientIndex, 1);
+                updateState({ ...state, waitingQueue: newQueue });
+            });
+        }
+        
+        // --- Funções de Agendamento ---
+        window.reserveSlot = function(timeString) {
+            const nameInput = document.getElementById('appointment-client-name');
+            const clientName = nameInput.value.trim();
+            if (!clientName) { openModal("status-modal", "Nome Faltando", "Digite o nome do cliente antes de reservar."); nameInput.focus(); return; }
+            showConfirmModal(`Confirmar reserva para ${clientName} às ${timeString}?`, () => {
+                const newSlot = { time: timeString, clientName: clientName };
+                const newSlots = [...saturdayAppointments, newSlot].sort((a, b) => a.time.localeCompare(b.time));
+                updateSaturdaySlots(newSlots);
+                playNotificationSound('onNewAppointment'); 
+                nameInput.value = '';
+            });
+        }
+        window.cancelSlot = function(timeString) {
+            const slot = saturdayAppointments.find(s => s.time === timeString);
+            if (!slot) return;
+            showConfirmModal(`Cancelar o agendamento de ${slot.clientName} (${timeString})?`, () => {
+                const newSlots = saturdayAppointments.filter(s => s.time !== timeString);
+                updateSaturdaySlots(newSlots);
+                playNotificationSound('onCancelAppointment'); 
+            });
+        }
+
+        // --- Função de Tick (Cronómetro) ---
+        function startTick() {
+            if (activeIntervalId) clearInterval(activeIntervalId);
+            activeIntervalId = setInterval(() => {
+                renderBarberChairs(); 
+            }, 1000); 
+        }
+        
+        // --- Funções de Renderização ---
+        window.onload = initFirebase;
+        document.getElementById('add-service-btn').onclick = () => renderServiceConfig(true);
+
+        function renderApp() {
+            renderQueueList();
+            renderBarberChairs();
+            renderSaturdayAppointmentsAdmin();
+            renderServiceConfig();
+            renderOperatingHours();
+            renderSoundSettings();
+            renderDashboardView();
+            checkPaymentStatus(); // NOVO: Verifica o status do pagamento na carga inicial
+        }
+        
+        // NOVO: Renderiza o painel de faturamento SAAS
+        function renderSaasBillingPanel() {
+            const countEl = document.getElementById('saas-usage-count');
+            const amountEl = document.getElementById('saas-amount-due');
+            const payBtn = document.getElementById('pay-saas-button');
+            const msgEl = document.getElementById('saas-message');
+            
+            const totalDue = (currentSaasUsage * SAAS_RATE).toFixed(2).replace('.', ',');
+            
+            countEl.textContent = currentSaasUsage;
+            amountEl.textContent = `R$ ${totalDue}`;
+            
+            if (currentSaasUsage > 0) {
+                payBtn.disabled = false;
+                payBtn.classList.remove('bg-danger-500/50');
+                msgEl.textContent = 'Clique para pagar o saldo pendente de uso.';
+            } else {
+                payBtn.disabled = true;
+                payBtn.classList.add('bg-danger-500/50');
+                msgEl.textContent = 'Nenhum uso pendente. Sistema em dia!';
+            }
+        }
+
+        function renderSoundSettings() {
+            const settings = config.soundSettings || {};
+            document.getElementById('sounds-enabled').checked = settings.enabled === false ? false : true; 
+            document.getElementById('sound-new-client').value = settings.onNewClient || 'beep';
+            document.getElementById('sound-finish-cut').value = settings.onFinishCut || 'ding';
+            document.getElementById('sound-new-appointment').value = settings.onNewAppointment || 'chime';
+            document.getElementById('sound-cancel-appointment').value = settings.onCancelAppointment || 'notify';
+        }
+        function renderServiceConfig(addNew = false) {
+            const configListEl = document.getElementById('services-config-list');
+            if (addNew) { config.services.push({ name: '', price: 0, duration: config.defaultCutDuration }); }
+            configListEl.innerHTML = '';
+            document.getElementById('default-cut-duration-input').value = config.defaultCutDuration;
+            if (config.services.length === 0) {
+                 configListEl.innerHTML = '<p class="text-gray-400 text-center">Nenhum serviço. Clique em "Adicionar".</p>';
+            }
+            config.services.forEach((service, index) => {
+                const div = document.createElement('div');
+                div.className = 'service-row p-3 bg-gray-600 rounded-lg space-y-2';
+                div.innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <label class="text-sm font-medium text-gray-300">Serviço ${index + 1}</label>
+                        <button onclick="removeService(${index})" title="Remover" class="p-1 text-sm bg-danger-500 text-white rounded-full hover:bg-red-600 transition">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                        </button>
+                    </div>
+                    <input type="text" value="${service.name}" placeholder="Nome (Ex: Corte)" class="service-name w-full p-2 border border-gray-500 rounded-lg bg-gray-500 text-white focus:ring-info-500 focus:border-info-500">
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="number" value="${service.price}" placeholder="Preço (R$)" step="0.01" min="0" class="service-price flex-1 p-2 border border-gray-500 rounded-lg bg-gray-500 text-white focus:ring-info-500 focus:border-info-500">
+                        <input type="number" value="${service.duration}" placeholder="Duração (min)" min="5" class="service-duration flex-1 p-2 border border-gray-500 rounded-lg bg-gray-500 text-white focus:ring-info-500 focus:border-info-500">
+                    </div>`;
+                configListEl.appendChild(div);
+            });
+        }
+        window.removeService = function(index) {
+            showConfirmModal(`Remover o serviço "${config.services[index].name || 'Serviço Novo'}"?`, () => {
+                config.services.splice(index, 1);
+                renderServiceConfig(); 
+            });
+        }
+        function renderOperatingHours() {
+            const hoursFormEl = document.getElementById('operating-hours-form');
+            const hours = config.operatingHours;
+            const days = [
+                { id: 1, label: 'Segunda' }, { id: 2, label: 'Terça' }, { id: 3, label: 'Quarta' },
+                { id: 4, label: 'Quinta' }, { id: 5, label: 'Sexta' }, { id: 6, label: 'Sábado' }
+            ];
+            hoursFormEl.innerHTML = '';
+            days.forEach(day => {
+                const dayHours = hours[day.id] || { open: '10:00', close: '20:00' };
+                const div = document.createElement('div');
+                div.innerHTML = `
+                    <label class="block text-sm font-medium text-gray-300">${day.label}</label>
+                    <div class="flex flex-col sm:flex-row gap-2 mt-1">
+                        <input type="time" id="day-${day.id}-open" value="${dayHours.open}" class="flex-1 p-2 border border-gray-500 rounded-lg bg-gray-600 text-white focus:ring-accent-400 focus:border-accent-400">
+                        <input type="time" id="day-${day.id}-close" value="${dayHours.close}" class="flex-1 p-2 border border-gray-500 rounded-lg bg-gray-600 text-white focus:ring-accent-400 focus:border-accent-400">
+                    </div>`;
+                hoursFormEl.appendChild(div);
+            });
+             hoursFormEl.innerHTML += `<div><label class="block text-sm font-medium text-gray-300">Domingo</label><p class="text-gray-400 p-2 bg-gray-600 rounded-lg text-center font-medium">Fechado</p></div>`;
+        }
+        function renderQueueList() {
+            const queueList = document.getElementById('waiting-queue-list');
+            const queueCountBarber = document.getElementById('queue-count-barber');
+            const emptyMessage = document.getElementById('empty-queue-message');
+            queueList.innerHTML = '';
+            queueCountBarber.textContent = state.waitingQueue.length;
+            emptyMessage.classList.toggle('hidden', state.waitingQueue.length > 0);
+            const firstChairFreeIndex = state.chairStatus.findIndex(c => c.clientName === 'Livre' && c.service === null);
+            state.waitingQueue.forEach((client, index) => {
+                const li = document.createElement('li');
+                li.className = 'flex justify-between items-center p-3 bg-gray-600 border border-gray-500 rounded-lg shadow-sm';
+                const clientInfo = `<span class="font-medium text-text-light flex items-center space-x-3 w-4/6 truncate"><span class="inline-flex items-center justify-center h-8 w-8 rounded-full bg-accent-400 text-white">${index + 1}</span><span>${client.name}<span class="block text-xs text-gray-400">${client.service || 'N/A'} (Est. ${client.estimatedTime} min)</span></span></span>`;
+                let actionButtons = `<div class="flex space-x-2"><button onclick="promptForEdit(${index})" title="Editar" class="p-2 text-sm bg-info-500 text-white rounded-lg hover:bg-amber-600 transition"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg></button><button onclick="removeFromQueue(${index})" title="Remover" class="p-2 text-sm bg-danger-500 text-white rounded-lg hover:bg-red-600 transition"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg></button></div>`;
+                if (index === 0 && firstChairFreeIndex !== -1) {
+                    actionButtons = `<div class="flex space-x-2"><button onclick="promptForStartCut('${client.name}', ${client.estimatedTime}, ${firstChairFreeIndex})" class="px-3 py-2 text-sm bg-success-500 text-white font-medium rounded-lg hover:bg-green-600 transition shadow-md">Iniciar</button>${actionButtons}</div>`;
+                }
+                li.innerHTML = clientInfo + actionButtons;
+                queueList.appendChild(li);
+            });
+        }
+        function renderSaturdayAppointmentsAdmin() {
+            const listEl = document.getElementById('saturday-appointments-list-admin');
+            if (!listEl) return;
+            listEl.innerHTML = ''; const startTime = 9 * 60; const endTime = 20 * 60;
+            const slotDuration = config.defaultCutDuration || 30;
+            const bookedSlots = new Map();
+            saturdayAppointments.forEach(slot => bookedSlots.set(slot.time, slot.clientName));
+            for (let minutes = startTime; minutes < endTime; minutes += slotDuration) {
+                const hour = Math.floor(minutes / 60); const min = (minutes % 60).toString().padStart(2, '0');
+                const timeString = `${String(hour).padStart(2, '0')}:${min}`;
+                const card = document.createElement('button'); card.type = "button";
+                if (bookedSlots.has(timeString)) {
+                    const clientName = bookedSlots.get(timeString);
+                    card.className = "p-3 rounded-lg text-center bg-danger-500/30 border border-danger-500 text-danger-300 hover:bg-danger-500/50 transition";
+                    card.innerHTML = `<strong class="text-lg">${timeString}</strong><p class="text-sm font-semibold truncate">RESERVADO</p><p class="text-xs truncate" title="${clientName}">${clientName}</p>`;
+                    card.onclick = () => cancelSlot(timeString);
+                    card.title = `Cancelar ${clientName}`;
+                } else {
+                    card.className = "p-3 rounded-lg text-center bg-success-500/30 border border-success-500 text-success-300 hover:bg-success-500/50 transition";
+                    card.innerHTML = `<strong class="text-lg">${timeString}</strong><p class="text-sm font-semibold">LIVRE</p><p class="text-xs"> </p>`;
+                    card.onclick = () => reserveSlot(timeString);
+                    card.title = `Reservar horário`;
+                }
+                listEl.appendChild(card);
+            }
+        }
+        function formatTimeRemaining(chair) {
+            if (chair.endTime) {
+                const remainingSecondsTotal = Math.max(0, Math.floor((chair.endTime - Date.now()) / 1000));
+                const minutes = Math.floor(remainingSecondsTotal / 60);
+                const seconds = remainingSecondsTotal % 60;
+                return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+            }
+            return '--:--';
+        }
+        function renderBarberChairs() {
+            const chairsStatusBarber = document.getElementById('chairs-status-barber');
+            chairsStatusBarber.innerHTML = '';
+            state.chairStatus.forEach((chairData, index) => {
+                const isOccupied = chairData.clientName !== 'Livre';
+                const isCutting = isOccupied && chairData.endTime; 
+                const isAwaitingConfig = isOccupied && !chairData.endTime && chairData.startTime === null; 
+                const timeRemaining = isCutting ? formatTimeRemaining(chairData) : null;
+                const card = document.createElement('div');
+                card.className = `p-4 rounded-xl shadow-xl transition duration-150 border ${isCutting ? 'bg-danger-500/20 border-danger-500' : isAwaitingConfig ? 'bg-warning-700/20 border-warning-700' : 'bg-success-500/20 border-success-500'}`;
+                const statusText = isCutting ? 'CORTANDO' : (isAwaitingConfig ? 'AGUARDANDO' : 'LIVRE');
+                const statusColor = isCutting ? 'text-danger-400' : (isAwaitingConfig ? 'text-warning-700' : 'text-success-400');
+                const statusHtml = `<p class="text-xs font-semibold uppercase ${statusColor}">Status: ${statusText}</p><h4 class="text-xl font-bold mt-1 text-text-light">Cadeira ${index + 1}</h4><p class="text-lg text-gray-300 font-medium h-6 mb-1 truncate" title="${isOccupied ? chairData.clientName : ''}">${isOccupied ? chairData.clientName : '---'}</p><p class="text-sm text-gray-400 mb-4 h-5 truncate" title="${isOccupied ? (chairData.service || 'N/A') : ''}">${isOccupied ? (chairData.service || 'N/A') : ''}</p>${isCutting ? `<p class="text-xl font-extrabold text-danger-500 mb-4">⏱️ ${timeRemaining}</p>` : '<div class="mb-4 h-8"></div>'}`;
+                let actionButton = '<div class="h-10"></div>';
+                if (isCutting) {
+                    actionButton = `<button onclick="promptForPrice(${index})" class="w-full px-4 py-2 text-sm bg-danger-500 text-white font-medium rounded-lg hover:bg-red-600 transition shadow-md">Finalizar e Cobrar</button>`;
+                } else if (isAwaitingConfig) {
+                    actionButton = `<button onclick="promptForStartCut('${chairData.clientName}', ${chairData.duration}, ${index})" class="w-full px-4 py-2 text-sm bg-warning-700 text-white font-medium rounded-lg hover:bg-yellow-600 transition shadow-md">Iniciar Corte</button>`;
+                } else if (state.waitingQueue.length > 0) {
+                    const firstClient = state.waitingQueue[0];
+                    actionButton = `<button onclick="promptForStartCut('${firstClient.name}', ${firstClient.estimatedTime}, ${index})" class="w-full px-4 py-2 text-sm bg-accent-400 text-white font-medium rounded-lg hover:bg-blue-600 transition shadow-md">Iniciar com ${firstClient.name}</button>`;
+                }
+                card.innerHTML = statusHtml + actionButton;
+                chairsStatusBarber.appendChild(card);
+            });
+        }
+        
+        // --- Funções do Dashboard ---
+        function setupDashboardFilters() {
+            const btnToday = document.getElementById('filter-today');
+            const btnMonth = document.getElementById('filter-month');
+            const btnYear = document.getElementById('filter-year');
+            const inputDate = document.getElementById('filter-date-specific');
+            const inputMonth = document.getElementById('filter-month-specific');
+            const allBtns = [btnToday, btnMonth, btnYear];
+            function setActive(activeBtn) {
+                allBtns.forEach(btn => {
+                    btn.classList.remove('bg-accent-400', 'text-white');
+                    btn.classList.add('bg-primary-600', 'text-gray-300', 'hover:bg-gray-500');
+                });
+                if(activeBtn) {
+                    activeBtn.classList.add('bg-accent-400', 'text-white');
+                    activeBtn.classList.remove('bg-primary-600', 'text-gray-300', 'hover:bg-gray-500');
+                }
+            }
+            btnToday.onclick = () => {
+                setActive(btnToday); inputDate.value = ''; inputMonth.value = '';
+                const start = new Date(); start.setHours(0, 0, 0, 0);
+                const end = new Date(); end.setHours(23, 59, 59, 999);
+                renderDashboardView(start, end);
+            };
+            btnMonth.onclick = () => {
+                setActive(btnMonth); inputDate.value = ''; inputMonth.value = '';
+                const start = new Date(); start.setDate(1); start.setHours(0, 0, 0, 0);
+                const end = new Date(start.getFullYear(), start.getMonth() + 1, 0); end.setHours(23, 59, 59, 999);
+                renderDashboardView(start, end);
+            };
+            btnYear.onclick = () => {
+                setActive(btnYear); inputDate.value = ''; inputMonth.value = '';
+                const start = new Date(); start.setMonth(0, 1); start.setHours(0, 0, 0, 0);
+                const end = new Date(start.getFullYear(), 11, 31); end.setHours(23, 59, 59, 999);
+                renderDashboardView(start, end);
+            };
+            inputDate.onchange = () => {
+                setActive(null); inputMonth.value = '';
+                if (!inputDate.value) return;
+                const [year, month, day] = inputDate.value.split('-').map(Number);
+                const start = new Date(year, month - 1, day, 0, 0, 0, 0);
+                const end = new Date(year, month - 1, day, 23, 59, 59, 999);
+                renderDashboardView(start, end);
+            };
+            inputMonth.onchange = () => {
+                setActive(null); inputDate.value = '';
+                if (!inputMonth.value) return;
+                const [year, month] = inputMonth.value.split('-').map(Number);
+                const start = new Date(year, month - 1, 1);
+                const end = new Date(year, month, 0); end.setHours(23, 59, 59, 999);
+                renderDashboardView(start, end);
+            };
+            
+            btnToday.onclick();
+        }
+        
+        async function renderDashboardView(startDate, endDate) {
+             const dailyRevenueEl = document.getElementById('daily-revenue');
+             const dailyCutsEl = document.getElementById('daily-cuts');
+             const historyListEl = document.getElementById('history-list');
+             const popularServiceEl = document.getElementById('most-popular-service');
+             const avgDurationEl = document.getElementById('avg-duration');
+             if (!startDate) {
+                startDate = new Date(); startDate.setHours(0, 0, 0, 0);
+                endDate = new Date(); endDate.setHours(23, 59, 59, 999);
+             }
+             dailyRevenueEl.textContent = 'R$ 0,00'; dailyCutsEl.textContent = '0';
+             popularServiceEl.textContent = 'N/A'; avgDurationEl.textContent = 'Duração Média: -- min';
+             historyListEl.innerHTML = '<li class="text-gray-500 italic">Carregando histórico...</li>';
+             try {
+                 const historyCollectionRef = collection(db, ARTIFACTS_COL_NAME, appId, PUBLIC_DOC_ID, DATA_COL_NAME, HISTORY_COL_NAME);
+                 const statsQuery = query(historyCollectionRef, 
+                     where("timestamp", ">=", startDate.toISOString()),
+                     where("timestamp", "<=", endDate.toISOString())
+                 );
+                 const statsSnapshot = await getDocs(statsQuery);
+                 let periodRevenue = 0; let periodCuts = 0;
+                 const serviceCount = {}; const serviceDuration = {};
+                 statsSnapshot.forEach(doc => {
+                     const data = doc.data(); const price = parseFloat(data.price || 0);
+                     const duration = parseInt(data.duration || 0); const service = data.service || 'Sem Serviço';
+                     periodRevenue += price; periodCuts++;
+                     serviceCount[service] = (serviceCount[service] || 0) + 1;
+                     serviceDuration[service] = (serviceDuration[service] || { total: 0, count: 0 });
+                     serviceDuration[service].total += duration; serviceDuration[service].count++;
+                 });
+                 let maxCount = 0; let mostPopular = 'N/A'; let avgTime = '--';
+                 for (const service in serviceCount) {
+                     if (serviceCount[service] > maxCount) { maxCount = serviceCount[service]; mostPopular = service; }
+                 }
+                 if (mostPopular !== 'N/A' && serviceDuration[mostPopular]) {
+                     avgTime = Math.round(serviceDuration[mostPopular].total / serviceDuration[mostPopular].count);
+                 }
+                 dailyRevenueEl.textContent = `R$ ${periodRevenue.toFixed(2).replace('.', ',')}`;
+                 dailyCutsEl.textContent = periodCuts;
+                 popularServiceEl.textContent = mostPopular;
+                 avgDurationEl.textContent = `Duração Média: ${avgTime} min`;
+                 const listQuery = query(historyCollectionRef, orderBy("timestamp", "desc"), limit(20));
+                 const listSnapshot = await getDocs(listQuery);
+                 const recentHistory = []; listSnapshot.forEach(doc => recentHistory.push(doc.data()));
+                 if (recentHistory.length === 0) {
+                     historyListEl.innerHTML = '<li class="text-gray-500 italic">Nenhum corte registrado.</li>';
+                 } else {
+                     historyListEl.innerHTML = '';
+                     recentHistory.forEach(cut => {
+                         const li = document.createElement('li');
+                         const price = parseFloat(cut.price || 0).toFixed(2).replace('.', ',');
+                         const time = new Date(cut.timestamp).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+                         li.className = 'flex justify-between items-center p-3 bg-gray-600 border border-gray-500 rounded-lg shadow-sm';
+                         li.innerHTML = `
+                             <span class="font-medium text-text-light truncate">${cut.clientName} <span class="text-xs text-gray-400">(${cut.service || 'N/A'} - ${cut.duration} min)</span></span>
+                             <span class="text-success-500 font-bold ml-2">R$ ${price}</span>
+                             <span class="text-gray-400 text-sm ml-2">${time}</span>`;
+                         historyListEl.appendChild(li);
+                     });
+                 }
+              } catch (error) {
+                 console.error("Erro ao carregar dados do Dashboard:", error);
+                 openModal("status-modal", "Erro de Dados", "Falha ao carregar o histórico financeiro.");
+              }
+        }
+        
+        // NOVO: Verifica e processa o status do pagamento Stripe
+        function checkPaymentStatus() {
+             const urlParams = new URLSearchParams(window.location.search);
+             const status = urlParams.get('payment');
+             const quantity = urlParams.get('usage_count');
+             
+             if (status === 'success' && quantity) {
+                // Remove os parâmetros da URL para evitar o re-processamento
+                const newUrl = window.location.pathname + window.location.hash;
+                window.history.replaceState({}, document.title, newUrl);
+                
+                const quantityPaid = parseInt(quantity, 10);
+                if (!isNaN(quantityPaid) && quantityPaid > 0) {
+                    markUsageAsPaid(quantityPaid);
+                }
+             } else if (status === 'cancelled') {
+                 // Remove os parâmetros da URL
+                 const newUrl = window.location.pathname + window.location.hash;
+                 window.history.replaceState({}, document.title, newUrl);
+                 openModal("status-modal", "Pagamento Cancelado", "Você cancelou o processo de pagamento. Seu saldo de uso não foi quitado.");
+             }
+        }
+    </script>
+</body>
+</html>
